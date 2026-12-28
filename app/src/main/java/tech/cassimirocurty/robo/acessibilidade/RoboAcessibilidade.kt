@@ -198,6 +198,44 @@ class RoboAcessibilidade : AccessibilityService() {
     fun larguraTela(): Int = resources.displayMetrics.widthPixels
     fun alturaTela(): Int = resources.displayMetrics.heightPixels
 
+    // ---------------- mapear ----------------
+
+    /** Pacote do app que está na frente (para conferir que não saiu do app mapeado). */
+    fun pacoteAtual(): String? = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+
+    /**
+     * Árvore de acessibilidade resumida para o "modo mapear": um item por elemento visível
+     * que tem texto, descrição, id ou é clicável. Só leitura: não toca em nada.
+     * Campos: t (texto), d (descrição), id, c (classe curta), x, y, w, h, k (clicável), e (editável), r (rola).
+     */
+    fun arvoreResumida(max: Int = 300): org.json.JSONArray {
+        val arr = org.json.JSONArray()
+        val r = Rect()
+        for (n in todos()) {
+            if (arr.length() >= max) break
+            try {
+                if (!n.isVisibleToUser) continue
+                val t = n.text?.toString()?.trim().orEmpty()
+                val d = n.contentDescription?.toString()?.trim().orEmpty()
+                val id = n.viewIdResourceName?.substringAfter('/').orEmpty()
+                if (t.isEmpty() && d.isEmpty() && id.isEmpty() && !n.isClickable) continue
+                n.getBoundsInScreen(r)
+                if (r.width() <= 0 || r.height() <= 0) continue
+                val o = org.json.JSONObject()
+                if (t.isNotEmpty()) o.put("t", if (n.isPassword) "•••" else t.take(120))
+                if (d.isNotEmpty()) o.put("d", d.take(120))
+                if (id.isNotEmpty()) o.put("id", id.take(80))
+                o.put("c", n.className?.toString()?.substringAfterLast('.')?.take(40) ?: "")
+                o.put("x", r.left); o.put("y", r.top); o.put("w", r.width()); o.put("h", r.height())
+                if (n.isClickable) o.put("k", true)
+                if (n.isEditable) o.put("e", true)
+                if (n.isScrollable) o.put("r", true)
+                arr.put(o)
+            } catch (_: Exception) { }
+        }
+        return arr
+    }
+
     // ---------------- print ----------------
 
     /** Print da tela em JPEG (base64), qualidade 70 e lado maior até 1280 px (CONTRATO.md). Android 11+; no 8 a 10 volta null. */

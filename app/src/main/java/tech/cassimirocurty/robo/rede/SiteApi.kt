@@ -70,6 +70,18 @@ class SiteApi(private val tokenProvider: () -> String?) {
             .put("altura", altura), timeoutMs = 60_000)
 
     /** GET /versao → { versao_code, versao_nome, apk_url, sha256 } */
+    /** Modo mapear: manda o print e a árvore de uma tela. Nada é publicado. */
+    fun mapa(id: String, app: String, passo: Int, nomePasso: String, pacote: String?, printJpegB64: String?, arvore: JSONArray, largura: Int, altura: Int): JSONObject {
+        val c = JSONObject().put("app", app).put("passo", passo).put("nome_passo", nomePasso)
+            .put("arvore", arvore).put("largura", largura).put("altura", altura)
+        if (pacote != null) c.put("pacote", pacote)
+        if (printJpegB64 != null) c.put("print_jpeg_base64", printJpegB64)
+        return chamar("POST", "$pre/tarefas/$id/mapa", c, timeoutMs = 60_000)
+    }
+
+    /** Modo mapear: o comando que o site mandou (seq, acao, texto, auto, cancelada). */
+    fun comandoMapa(id: String): JSONObject = chamar("GET", "$pre/tarefas/$id/mapa/comando", null)
+
     fun versao(): JSONObject = chamar("GET", "$pre/versao", null)
 
     /** País e IP público da internet deste celular (para a bandeira no site). Opcional: se falhar, volta null. */

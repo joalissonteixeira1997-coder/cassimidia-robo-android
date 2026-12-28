@@ -69,6 +69,7 @@ interface Fluxo {
 object Fluxos {
     private val lista: List<Fluxo> = listOf(
         InstagramStoryLink(),
+        MapearApp(), // modo mapear: só olha e manda print + árvore, nunca posta
         EmBreve("instagram_story", "Story sem link no Instagram"),
         EmBreve("instagram_reels", "Reels no Instagram"),
         EmBreve("tiktok_video", "TikTok"),

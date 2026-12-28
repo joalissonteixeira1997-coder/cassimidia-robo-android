@@ -184,3 +184,62 @@ Resposta 200:
 
 - Padrões de cada aparelho novo: `intervalo_min_s` 60, `intervalo_max_s` 180 e `limite_dia` 20 por conta.
 - Tarefa de outro usuário responde 404, como no resto do site.
+
+## Modo mapear (tarefa `mapear_app`)
+
+Serve para mapear os botões de cada rede no celular de verdade, **sem postar nada**.
+Apps: `instagram`, `shopee`, `mercadolivre`, `tiktok`, `youtube`, `facebook`, `kwai`.
+
+Na fila, a tarefa vem com `tipo: "mapear_app"`, `app` e `mapa: { seq, acao, texto, auto }` (sem mídia nem link).
+O app abre o app da rede e segue um roteiro seguro: tela de criar → escolher mídia → (avançar) → produto/link → volta e descarta.
+Em cada tela ele manda o print e a árvore, e **para e espera** o comando do site (consulta a cada 3 s).
+Se ficar 15 min sem comando, ele volta e encerra. No fim, ele chama `concluir` com o print, como as outras tarefas.
+
+**Regra:** o app nunca toca em botões de publicar, postar, compartilhar, enviar, "Seu story", "Melhores amigos", ao vivo, pagar ou comprar, nem quando o site manda. O site também recusa esses textos no comando `tocar`.
+
+### POST /api/app-celular/tarefas/:id/mapa (app)
+
+Corpo (até 3 MB):
+
+```json
+{
+  "app": "shopee",
+  "passo": 0,
+  "nome_passo": "abrir_app",
+  "pacote": "com.shopee.br",
+  "largura": 1080,
+  "altura": 2400,
+  "print_jpeg_base64": "...",
+  "arvore": [ { "t": "Vídeo", "d": "", "id": "tab_video", "c": "TextView", "x": 0, "y": 0, "w": 0, "h": 0, "k": true, "e": false, "r": false } ]
+}
+```
+
+- `passo` vai de 0 a 59. Se o mesmo passo chegar de novo, ele substitui o anterior.
+- A árvore guarda até 400 itens e só estes campos: `t` texto, `d` descrição, `id`, `c` classe, `x`/`y`/`w`/`h` posição, `k` clicável, `e` editável e `r` rola.
+- Resposta: `{ ok, passo, elementos, cancelada }`.
+
+### GET /api/app-celular/tarefas/:id/mapa/comando (app)
+
+Resposta: `{ seq, acao, texto, auto, cancelada }`. O app só executa quando `seq` é maior que o último comando que já fez.
+
+Ações:
+- `proximo`: segue para o próximo passo do roteiro.
+- `tocar`: toca no botão com o `texto` dado e manda a tela.
+- `voltar`: volta uma tela e manda a tela.
+- `tudo`: segue o roteiro sozinho, sem esperar.
+- `parar`: volta, descarta e encerra.
+
+Cada consulta conta como sinal de vida, então a tarefa não volta para a fila enquanto espera.
+
+### Rotas do site
+
+| Método e rota | Faz | Resposta |
+|---|---|---|
+| `POST /api/celulares/:id/mapear` `{ app, auto? }` | põe um mapeamento na fila (um por celular por vez) | 201 a tarefa e `app` |
+| `GET /api/celulares/mapas?aparelho_id=` | os últimos 30 mapeamentos | `{ mapas: [ { tarefa_id, aparelho_id, app, status, etapa, erro, auto, ultimo_comando, esperando_comando, telas: [ { id, passo, nome, pacote, largura, altura, elementos, tem_print } ] } ] }` |
+| `GET /api/celulares/mapas/telas/:id` | uma tela com a árvore | `{ id, tarefa_id, app, passo, nome_passo, pacote, largura, altura, arvore }` |
+| `GET /api/celulares/mapas/telas/:id/print` | o print da tela | `image/jpeg` |
+| `POST /api/celulares/tarefas/:id/mapa/comando` `{ acao, texto? }` | manda o próximo comando | `{ seq, acao, texto, auto }` |
+
+- Banco: a migração `0031_mapear_app.sql` (só acrescenta) aceita o tipo `mapear_app` e cria a tabela `telas_mapa_celular`.
+- Etapa nova no progresso: `mapeando`.
