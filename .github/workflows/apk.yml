@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -33,3 +35,9 @@ jobs:
         with:
           name: cassimidia-robo-apk
           path: app/build/outputs/apk/**/*.apk
+      - name: Publicar o APK para baixar no celular (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Robô Cassimídia v0.1.${{ github.run_number }}
+          files: app/build/outputs/apk/**/*.apk
