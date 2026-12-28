@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cassimídia Robô</string>
+    <string name="acessibilidade_nome">Cassimídia Robô</string>
+    <string name="acessibilidade_descricao">Deixa o robô do Cassimídia tocar nos botões do Instagram, Kwai, TikTok e Shopee para postar por você. Ele só age nas tarefas que você mandou pelo site.</string>
+</resources>

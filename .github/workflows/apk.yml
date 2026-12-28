@@ -1,0 +1,31 @@
+# Gera o APK sozinho no GitHub (sem precisar instalar nada no PC).
+# Aba Actions > "Gerar APK" > Run workflow. O APK aparece em Artifacts.
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      CC_KEYSTORE_B64: ${{ secrets.CC_KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Chave de assinatura (segredos do repositório)
+        if: env.CC_KEYSTORE_B64 != ''
+        run: echo "$CC_KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/cassimidia.jks && echo "CC_KEYSTORE=$RUNNER_TEMP/cassimidia.jks" >> $GITHUB_ENV
+      - name: Compilar
+        env:
+          CC_KEYSTORE_SENHA: ${{ secrets.CC_KEYSTORE_SENHA }}
+          CC_KEY_SENHA: ${{ secrets.CC_KEY_SENHA }}
+        run: gradle assembleRelease assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cassimidia-robo-apk
+          path: app/build/outputs/apk/**/*.apk

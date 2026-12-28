@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#090D1A</color>
+    <color name="painel">#121A2E</color>
+    <color name="azul">#389EFF</color>
+    <color name="rosa">#FF457A</color>
+    <color name="ciano">#3DE6FF</color>
+    <color name="verde">#33D980</color>
+    <color name="texto">#F2F7FF</color>
+    <color name="cinza">#99A8C7</color>
+</resources>
