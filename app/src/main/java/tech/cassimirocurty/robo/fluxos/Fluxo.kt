@@ -70,6 +70,9 @@ object Fluxos {
     private val lista: List<Fluxo> = listOf(
         InstagramStoryLink(),
         MapearApp(), // modo mapear: só olha e manda print + árvore, nunca posta
+        // Shopee Vídeo e ML Clips com produto afiliado (0.3.0). 1ª vez de cada conta = "mapear primeiro" (não publica)
+        ShopeeVideoPost(),
+        MlClipsPost(),
         EmBreve("instagram_story", "Story sem link no Instagram"),
         EmBreve("instagram_reels", "Reels no Instagram"),
         EmBreve("tiktok_video", "TikTok"),

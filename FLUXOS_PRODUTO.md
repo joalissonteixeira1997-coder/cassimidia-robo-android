@@ -87,3 +87,32 @@ O passo a passo abaixo é o **provável**. Ele precisa ser conferido no celular,
 - Campos novos na tarefa: `legenda` (texto) e `produtos` (lista de `{link, id, texto}`; na Shopee, até 6).
 - Regra: com produto que não entrou, não publica (`/erro` com `link_recusado`).
 - Novas redes em `conta.rede`: `shopee`, `mercadolivre`, `tiktok`, `youtube`, `facebook`.
+
+---
+
+## 0.3.0 — Shopee Vídeo e ML Clips de verdade: `shopee_video_post` e `ml_clips_post`
+Código: `fluxos/LojaVideoPost.kt` (os nomes dos botões de cada app ficam em `SHOPEE` e `MERCADO_LIVRE`).
+O site cria essas tarefas pelos menus **SHOPEE VÍDEO** e **MERCADO LIVRE CLIPS** (rotas `/api/celular-lojas/*`).
+
+Campos a mais na tarefa (`/proxima`): `legenda`, `produtos: [{link, id, texto}]` (1 produto), `app`
+e **`mapear_primeiro`** (true enquanto o dono não liberou a conta; se faltar, o app trata como true).
+
+### Modo "mapear primeiro" (1ª vez de cada conta)
+- Faz todos os passos e manda o print + árvore de cada um: `POST /api/app-celular/tarefas/:id/passo`
+  `{ passo, nome, pacote, largura, altura, arvore, print_jpeg_base64 }` → `{ ok, cancelada }`.
+- Para ANTES de publicar, descarta e responde `/erro` com `codigo: "mapeado_conferir"`, `pode_tentar_de_novo: false`.
+- Nunca toca em botão de publicar (lista `PUBLICAR`) e não usa o plano B da IA nesse modo.
+- O dono vê as fotos em **Agendados e enviados › Ver as fotos do teste** e toca em **Liberar**: a conta
+  fica `roteiro_ok` e a tarefa volta para a fila, agora sem `mapear_primeiro`.
+
+### Etapas e códigos novos
+Etapas: `abrindo_criador`, `legenda`, `vinculando_produto`, `mapeando` (além das antigas).
+Códigos de erro: `mapeado_conferir`, `produto_nao_vinculado`, `app_bloqueou`, `conta_limitada`.
+
+### Falta testar num celular real (ainda NÃO foi testado)
+1. Instalar o APK 0.3.0, parear, ligar uma conta Shopee e uma ML no site e mandar 1 post de cada (vai ser teste).
+2. Conferir as fotos: se algum passo veio `_nao_achado`, trocar os nomes dos botões em `SHOPEE` / `MERCADO_LIVRE`.
+3. Shopee: confirmar onde fica o criador de vídeo (aba Vídeo › câmera/+) e a tela de vincular produto por link de afiliado.
+4. ML: confirmar o caminho Você › Afiliados e Criadores › Clips › Criar clip (pode exigir conta de criador aprovada).
+5. Conferir se o campo de colar o link aceita o link curto (s.shopee.com.br / meli.la) e qual texto prova que o produto entrou.
+6. Só depois liberar e fazer 1 post real por conta, olhando o celular.

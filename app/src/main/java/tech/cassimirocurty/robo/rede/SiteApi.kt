@@ -99,6 +99,15 @@ class SiteApi(private val tokenProvider: () -> String?) {
         return chamar("POST", "$pre/tarefas/$id/mapa", c, timeoutMs = 60_000)
     }
 
+    /** Shopee/ML (0.3.0): print + árvore de um passo da tarefa ("mapear primeiro"). → { ok, cancelada } */
+    fun passo(id: String, passo: Int, nome: String, pacote: String?, printJpegB64: String?, arvore: JSONArray, largura: Int, altura: Int): JSONObject {
+        val c = JSONObject().put("passo", passo).put("nome", nome.take(80)).put("arvore", arvore)
+            .put("largura", largura).put("altura", altura)
+        if (pacote != null) c.put("pacote", pacote)
+        if (printJpegB64 != null) c.put("print_jpeg_base64", printJpegB64)
+        return chamar("POST", "$pre/tarefas/$id/passo", c, timeoutMs = 60_000)
+    }
+
     /** Modo mapear: o comando que o site mandou (seq, acao, texto, auto, cancelada). */
     fun comandoMapa(id: String): JSONObject = chamar("GET", "$pre/tarefas/$id/mapa/comando", null)
 
