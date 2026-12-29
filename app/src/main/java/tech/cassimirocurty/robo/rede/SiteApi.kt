@@ -54,11 +54,31 @@ class SiteApi(private val tokenProvider: () -> String?) {
     }
 
     /** POST /tarefas/:id/erro → volta_para_fila */
-    fun erro(id: String, motivo: String, etapa: String?, codigo: String, printJpegB64: String?, podeTentarDeNovo: Boolean): Boolean {
+    fun erro(id: String, motivo: String, etapa: String?, codigo: String, printJpegB64: String?, podeTentarDeNovo: Boolean,
+             arvore: JSONArray? = null, botaoEsperado: String? = null): Boolean {
         val c = JSONObject().put("motivo", motivo).put("codigo", codigo).put("pode_tentar_de_novo", podeTentarDeNovo)
+            .put("versao_app", BuildConfig.VERSION_NAME)
         if (etapa != null) c.put("etapa", etapa)
         if (printJpegB64 != null) c.put("print_jpeg_base64", printJpegB64)
+        if (!botaoEsperado.isNullOrBlank()) c.put("botao_esperado", botaoEsperado.take(120))
+        if (arvore != null) c.put("arvore_resumida", arvoreParaErro(arvore))
         return chamar("POST", "$pre/tarefas/$id/erro", c).optBoolean("volta_para_fila", false)
+    }
+
+    /** Árvore para o Painel de erros: sem texto de campo editável, no máximo 150 itens e ~60 KB. */
+    private fun arvoreParaErro(arvore: JSONArray): JSONArray {
+        var max = minOf(arvore.length(), 150)
+        while (true) {
+            val out = JSONArray()
+            for (i in 0 until max) {
+                val o = arvore.optJSONObject(i) ?: continue
+                val c = JSONObject(o.toString())
+                if (c.optBoolean("e")) c.remove("t")
+                out.put(c)
+            }
+            if (out.toString().length <= 60 * 1024 || max <= 20) return out
+            max = (max * 0.7).toInt()
+        }
     }
 
     /** Plano B: print + o que procurar → { achou, x, y } em pixels da tela. */

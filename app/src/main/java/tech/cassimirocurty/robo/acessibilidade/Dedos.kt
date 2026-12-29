@@ -4,7 +4,8 @@ import tech.cassimirocurty.robo.Registro
 import tech.cassimirocurty.robo.rede.SiteApi
 
 /** O passo deu errado: o fluxo para e o site recebe o passo, a mensagem e o print. */
-class PassoFalhou(val etapa: String, msg: String, val codigo: String = "botao_nao_achado", val podeTentarDeNovo: Boolean = true) : Exception(msg)
+/** botaoEsperado: o nome do botão que o robô procurava (vai para o Painel de erros do site). */
+class PassoFalhou(val etapa: String, msg: String, val codigo: String = "botao_nao_achado", val podeTentarDeNovo: Boolean = true, val botaoEsperado: String? = null) : Exception(msg)
 
 /**
  * Atalhos usados pelos fluxos. Cada passo tenta:
@@ -28,7 +29,7 @@ class Dedos(private val api: SiteApi) {
         val n = a.esperar(nomes, esperarSeg, exato)
         if (n != null && a.tocar(n)) { respirar(); return }
         if (planoB(descricaoIa)) { respirar(); return }
-        throw PassoFalhou(etapa, "Não achei o botão \"${nomes.first()}\".")
+        throw PassoFalhou(etapa, "Não achei o botão \"${nomes.first()}\".", botaoEsperado = nomes.first())
     }
 
     /** Igual ao tocar, mas se não achar segue em frente (botão que às vezes aparece, às vezes não). */

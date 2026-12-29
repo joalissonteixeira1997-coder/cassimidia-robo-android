@@ -144,7 +144,7 @@ class RoboService : Service() {
             segurarTela(false)
             return
         } catch (e: PassoFalhou) {
-            Resultado(false, e.message ?: "Falhou.", e.etapa, e.codigo, e.podeTentarDeNovo)
+            Resultado(false, e.message ?: "Falhou.", e.etapa, e.codigo, e.podeTentarDeNovo, e.botaoEsperado)
         } catch (e: SiteApi.ErroSite) {
             if (e.status == 401) { segurarTela(false); throw e }
             Resultado(false, e.message ?: "Erro do site.", null, if (e.codigo == "midia_falhou") "midia_falhou" else "outro", true)
@@ -156,9 +156,12 @@ class RoboService : Service() {
             segurarTela(false)
         }
         val print = RoboAcessibilidade.instancia?.print()
+        // Painel de erros (0.2.1): na falha, os botões que estavam na tela (até 150),
+        // para o suporte ver o que mudou. Só leitura; texto de campo editável não vai.
+        val arvore = if (res.ok) null else try { RoboAcessibilidade.instancia?.arvoreResumida(150) } catch (e: Exception) { null }
         try {
             if (res.ok) api.concluir(t.id, print, ((System.currentTimeMillis() - inicio) / 1000).toInt())
-            else api.erro(t.id, res.mensagem, res.etapa, res.codigo, print, res.podeTentarDeNovo)
+            else api.erro(t.id, res.mensagem, res.etapa, res.codigo, print, res.podeTentarDeNovo, arvore, res.botaoEsperado)
         } catch (e: Exception) { Registro.log("Não consegui avisar o site: ${e.message}") }
         Registro.log((if (res.ok) "OK: " else "ERRO: ") + res.mensagem)
         RoboAcessibilidade.instancia?.inicio()

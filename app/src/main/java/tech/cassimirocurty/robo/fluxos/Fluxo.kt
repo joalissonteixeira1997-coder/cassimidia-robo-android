@@ -57,7 +57,7 @@ data class Tarefa(
 /** A pessoa cancelou a tarefa no site no meio do caminho. */
 class TarefaCancelada : Exception("Tarefa cancelada no site.")
 
-data class Resultado(val ok: Boolean, val mensagem: String, val etapa: String? = null, val codigo: String = "outro", val podeTentarDeNovo: Boolean = true)
+data class Resultado(val ok: Boolean, val mensagem: String, val etapa: String? = null, val codigo: String = "outro", val podeTentarDeNovo: Boolean = true, val botaoEsperado: String? = null)
 
 interface Fluxo {
     /** O tipo de tarefa que este fluxo faz (igual ao "tipo" que o site manda). */
