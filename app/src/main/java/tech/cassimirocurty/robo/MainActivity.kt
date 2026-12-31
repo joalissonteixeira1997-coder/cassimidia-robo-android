@@ -2,8 +2,10 @@ package tech.cassimirocurty.robo
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -40,11 +42,22 @@ class MainActivity : Activity() {
     private val painel = Color.parseColor("#121A2E")
     private val texto = Color.parseColor("#F2F7FF")
     private val cinza = Color.parseColor("#99A8C7")
+    private val ciano = Color.parseColor("#3DE6FF")
 
     private lateinit var cfg: Config
     private lateinit var raiz: LinearLayout
     private lateinit var diario: TextView
     private val ui = Handler(Looper.getMainLooper())
+    private var guiaAberto = false              // mostrando o passo a passo das configurações restritas
+    private var voltouDaAcessibilidade = false  // abriu a tela de Acessibilidade e ainda não voltou
+
+    companion object {
+        const val AJUDA_ACESSIBILIDADE = "Deixa o robô ver a tela e tocar nos botões por você, como o mouse do robô faz no computador. " +
+            "O robô só mexe quando chega uma tarefa sua pelo site, uma por vez. " +
+            "Para desligar, é só desligar a chave em Acessibilidade."
+        const val AJUDA_ATUALIZAR = "O app se atualiza sem você precisar baixar de novo."
+        const val AJUDA_BATERIA = "Assim o Android não desliga o robô no meio de uma tarefa."
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +72,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (voltouDaAcessibilidade) {
+            voltouDaAcessibilidade = false
+            // Tocou em "Ligar", voltou e continua desligado: no Android 13+ mostra o passo a passo.
+            // Espera um pouquinho porque o serviço pode estar acabando de ligar.
+            ui.postDelayed({
+                if (!RoboAcessibilidade.ligada && Build.VERSION.SDK_INT >= 33 && cfg.pareado) { guiaAberto = true; montar() }
+            }, 700)
+        }
         montar()
         Registro.ouvinte = { ui.post { if (::diario.isInitialized) diario.text = Registro.texto() } }
     }
@@ -89,18 +110,25 @@ class MainActivity : Activity() {
             addView(rotulo("Mande as tarefas pelo site, em Celulares. Este celular faz uma por vez.", 13f, cinza))
         }
         espaco(14)
+        if (RoboAcessibilidade.ligada) guiaAberto = false
+        if (guiaAberto) { telaGuiaRestritas(); return }
+
         raiz.addView(rotulo("Antes de ligar, deixe tudo verde:", 15f, texto, true))
         espaco(8)
-        item("1. Acessibilidade do robô", RoboAcessibilidade.ligada, "Ligar") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        item("1. Acessibilidade do robô", RoboAcessibilidade.ligada, "Ligar",
+            "Deixa o robô tocar nos botões por você.", AJUDA_ACESSIBILIDADE) {
+            // Android 13+: app baixado fora da Play Store precisa de "configurações restritas" liberadas.
+            if (Build.VERSION.SDK_INT >= 33) { guiaAberto = true; montar() } else abrirAcessibilidade()
         }
         val podeInstalar = Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
-        item("2. Instalar atualizações sozinho", podeInstalar, "Permitir") {
+        item("2. Instalar atualizações sozinho", podeInstalar, "Permitir",
+            "O robô se atualiza sozinho.", AJUDA_ATUALIZAR) {
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
         }
         val pm = getSystemService(PowerManager::class.java)
         val semLimite = pm.isIgnoringBatteryOptimizations(packageName)
-        item("3. Bateria sem restrição", semLimite, "Permitir") {
+        item("3. Bateria sem restrição", semLimite, "Permitir",
+            "O celular não desliga o robô.", AJUDA_BATERIA) {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }
         espaco(16)
@@ -120,6 +148,75 @@ class MainActivity : Activity() {
         raiz.addView(botao("Desconectar este celular", painel) {
             cfg.ligado = false; RoboService.desligar(this); cfg.desparear(); montar()
         })
+    }
+
+    // ---------- Acessibilidade e o passo a passo das "configurações restritas" ----------
+    private fun abrirAcessibilidade() {
+        voltouDaAcessibilidade = true
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    /** Abre a tela "Informações do app" do próprio Cassimídia Robô (onde fica o ⋮). */
+    private fun abrirDetalhesDoApp() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun explicar(titulo: String, msg: String) {
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(titulo)
+            .setMessage(msg)
+            .setPositiveButton("Entendi", null)
+            .show()
+    }
+
+    /** Android 13+: apps fora da Play Store só ligam a Acessibilidade depois de "Permitir configurações restritas". */
+    private fun telaGuiaRestritas() {
+        cartao {
+            addView(rotulo("Ligar a Acessibilidade", 18f, texto, true))
+            addView(rotulo("No Android 13 ou mais novo, o celular esconde a chave da Acessibilidade de apps baixados fora da Play Store. Faça estes 4 passos uma vez só:", 14f, cinza))
+        }
+        espaco(12)
+        passo("1", "Toque no botão abaixo. Abre a tela do Cassimídia Robô nas configurações.")
+        raiz.addView(botao("Abrir configurações do app", azul) { abrirDetalhesDoApp() })
+        espaco(10)
+        passo("2", "Toque nos três pontinhos (⋮), no canto de cima, à direita.")
+        passo("3", "Toque em \"Permitir configurações restritas\" e confirme com a senha ou a digital.")
+        passo("4", "Volte aqui e toque em \"Ligar\" de novo → Aplicativos instalados → Cassimídia Robô → ligue a chave → Permitir.")
+        raiz.addView(botao("Ligar", rosa) { abrirAcessibilidade() })
+        espaco(14)
+        val nota = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = fundo(painel, amarelo)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        nota.addView(rotulo("Celular Samsung?", 14f, amarelo, true))
+        nota.addView(rotulo("Se não aparecer \"Permitir configurações restritas\", o Bloqueador automático da Samsung pode estar ligado (Configurações → Segurança e privacidade → Bloqueador automático). Desligue só enquanto libera o robô e ligue de novo depois.", 13f, texto))
+        raiz.addView(nota)
+        espaco(10)
+        val aviso = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = fundo(painel, rosa)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        aviso.addView(rotulo("Libere só para o Cassimídia Robô.", 14f, rosa, true))
+        aviso.addView(rotulo("Essa liberação é para cada app. Não faça isso para um app que você não conhece.", 13f, texto))
+        raiz.addView(aviso)
+        espaco(16)
+        raiz.addView(botao("Voltar", painel) { guiaAberto = false; montar() })
+    }
+
+    private fun passo(n: String, s: String) {
+        val l = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+        l.addView(TextView(this).apply {
+            text = n; textSize = 16f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(rosa) }
+        }, LinearLayout.LayoutParams(dp(32), dp(32)))
+        l.addView(rotulo(s, 15f, texto).apply { setPadding(dp(12), dp(4), 0, 0) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        raiz.addView(l)
+        espaco(10)
     }
 
     private fun telaParear() {
@@ -191,12 +288,21 @@ class MainActivity : Activity() {
         setOnClickListener { acao() }
     }
 
-    private fun item(nome: String, ok: Boolean, botaoTxt: String, acao: () -> Unit) {
+    private fun item(nome: String, ok: Boolean, botaoTxt: String, explicacao: String, ajuda: String, acao: () -> Unit) {
         val l = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = fundo(painel, if (ok) verde else amarelo); setPadding(dp(14), dp(10), dp(10), dp(10))
         }
-        l.addView(rotulo((if (ok) "✓ " else "• ") + nome, 15f, if (ok) verde else texto, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(rotulo((if (ok) "✓ " else "• ") + nome, 15f, if (ok) verde else texto, true))
+        col.addView(rotulo(explicacao, 13f, cinza))
+        col.addView(TextView(this).apply {
+            text = "O que é isso?"; textSize = 13f; setTextColor(ciano); setTypeface(typeface, Typeface.BOLD)
+            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+            setPadding(0, dp(6), dp(12), dp(4))
+            setOnClickListener { explicar(nome.substringAfter(". "), ajuda) }
+        })
+        l.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (!ok) l.addView(Button(this).apply {
             text = botaoTxt; isAllCaps = false; setTextColor(Color.WHITE); textSize = 14f
             background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(azul) }

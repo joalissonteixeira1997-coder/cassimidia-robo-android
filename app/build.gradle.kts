@@ -11,8 +11,8 @@ android {
         applicationId = "tech.cassimirocurty.robo"
         minSdk = 26          // Android 8.0 ou mais novo
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
         // Endereço do site. Pode trocar na hora de compilar: -PSITE=https://...
         buildConfigField("String", "SITE", "\"${project.findProperty("SITE") ?: "https://app.cassimirocurty.tech"}\"")
     }

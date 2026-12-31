@@ -4,7 +4,7 @@ name: Gerar APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, 'robo-celular-*' ]
 permissions:
   contents: write
 jobs:
@@ -36,8 +36,19 @@ jobs:
           name: cassimidia-robo-apk
           path: app/build/outputs/apk/**/*.apk
       - name: Publicar o APK para baixar no celular (Releases)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
           name: Robô Cassimídia v0.1.${{ github.run_number }}
+          files: app/build/outputs/apk/**/*.apk
+      # Branch de teste (robo-celular-*): guarda o APK num release RASCUNHO (não aparece para ninguém).
+      - name: Guardar o APK em rascunho (branch de teste)
+        if: github.ref != 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rascunho-${{ github.ref_name }}-${{ github.run_number }}
+          name: Rascunho ${{ github.ref_name }} (${{ github.run_number }})
+          draft: true
+          target_commitish: ${{ github.sha }}
           files: app/build/outputs/apk/**/*.apk
